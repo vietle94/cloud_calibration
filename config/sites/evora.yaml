@@ -1,0 +1,7 @@
+site: evora
+latitude: 38.568   # Cloudnet API /api/sites (deg N)
+longitude: -7.912   # deg E
+altitude_m: 293
+paper_selection: {}
+site_type: european_continental   # PROVISIONAL, accepted for now (your decision 2026-12-15): N range in config/multiscatter.yaml adiabatic.site_types
+instrument_events: []

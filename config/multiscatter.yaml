@@ -1,0 +1,156 @@
+# Inputs for the eta*S envelope (Stage 2). Units in the key names or comments.
+# Envelope = min/max of eta*S over all droplet populations and both ends of their
+# N range, for a fully attenuating cloud of constant extinction above each cloud height.
+
+envelope_version: "1.0"
+
+multiscatter:
+  version: "1.2.11"
+  binary: multiscatter-1.2.11/bin/multiscatter      # relative to the repo root
+  # Build: make -C multiscatter-1.2.11/src ../lib/libmultiscatter.a ../bin/multiscatter LIBS="-L../lib -lmultiscatter -lm"
+  options: ["-quiet"]          # default algorithms: fast PVC small-angle + TDTS wide-angle
+  wide_angle: true             # pass single-scattering albedo and asymmetry factor (8 columns) so TDTS
+                               # wide-angle scattering is included; effect on eta*S: 0.2 % at 0.5 km, 1.5 % at 10 km
+
+instrument:
+  wavelength_m: 910.55e-9      # Le et al. (2026) Table 1, Vaisala CL61 user guide
+  divergence_rad: 0.265e-3     # 1/e half-width; geometric mean of +-0.2 x +-0.35 mrad (Table 1); < 0.5 % effect on eta*S
+  fov_half_width_rad: 0.56e-3  # top-hat receiver half-width, +-0.56 mrad (Table 1)
+  altitude_m: 0.0              # heights are above the instrument
+
+water:
+  # Segelstein (1981), tabulated at 0.9099 um (refractiveindex.info, H2O/Segelstein)
+  refractive_index_real: 1.323434
+  refractive_index_imag: 5.6988883e-7
+
+size_distribution:
+  type: gamma                  # n(r) ~ r^mu exp(-(mu+3) r / r_e); r_e = effective radius
+  mu: 6
+  size_parameter_step: 0.005   # Mie sampling step in x = 2 pi r / wavelength (converged to ~0.2 % in S)
+  radius_range: [0.1, 3.0]     # integrate r from 0.1 r_e to 3 r_e (weight outside < 0.2 % of peak)
+
+# Droplet populations: diameter D = 2 r_e (paper: diameters 8-20 um) and a droplet
+# number concentration range. N is linked to size (small droplets with high N, large
+# droplets with low N), so cloud extinction stays at 7.0-8.2 km-1. These ranges were
+# fitted (wide-angle on, converged Mie) to reproduce the old hard-coded table:
+# 0.75 % rms (upper bound, set by D = 8 um) and 1.35 % rms (lower bound, D = 20 um).
+# Decision 2026-12-12 ("size-linked N, reproduction").
+populations:
+  - diameter_um: 8
+    n_cm3: [90, 106]
+  - diameter_um: 20
+    n_cm3: [15, 18]
+
+grid:
+  gate_m: 4.8                  # CL61 range resolution
+  height_min_m: 500
+  height_max_m: 10000          # envelope heights: multiples of gate_m inside [min, max]
+  optical_depth_max: 15        # one-way optical depth of the simulated cloud (full attenuation)
+
+output:
+  path: data/eta/etaS_envelope_v{envelope_version}.nc   # relative to data_root
+
+# Envelope v2.0: (sub-)adiabatic clouds (Donovan et al., 2015, AMT 8, 237): constant droplet
+# number N above base, LWC = lapse * height above base, so r_eff ~ h^(1/3) and extinction
+# ~ h^(2/3). A look-up table over N and lapse is saved; the envelope is the min/max over the
+# ranges in config/calibration.yaml (fit.adiabatic), so the ranges can change without rerunning.
+adiabatic:
+  envelope_version: "2.2"          # 2.0: first exploration (N 10-1500, Gamma_l 0.1-2.5, Mie from 0.5 um);
+                                   # 2.1: Gamma_l = 0.3-1.0 x per-profile adiabatic rate (bounds_mode lapse_fraction);
+                                   # 2.2: N x r_eff at 100 m above base, Gamma_l <= Gamma_ad (your decisions 2026-12-13);
+                                   # chosen: explicit algorithm with the cap (your decision 2026-12-13)
+  mu: 8                            # gamma shape (Donovan: modified gamma, gamma = mu + 1 = 9, k = 0.75 +- 0.15)
+  # N axis: site-type ranges (Arctic 50-150, boreal 50-300, continental 100-400) and the
+  # systematic-band variants (N floor 25/50/100, continental 100/150/200); PROJECT_PLAN 4.1, 5.4
+  n_cm3: [25, 50, 75, 100, 150, 200, 300, 400]
+  # Gamma_l axis of the look-up table. v2.1 nodes 0.03-3.0; v2.2 adds 0.02-0.025 and 3.5-37 so that
+  # every (N, r_eff,100) of the nominal and systematic ranges is inside: Gamma_l = (4 pi rho_w N k / 3)
+  # r_eff,100^3 / 100 m, from 0.021 (N 25, 3 um) to 34 (N 400, 14 um). Spacing above 3: x1.2 in Gamma_l
+  # (6 % in r_eff,100). Interpolation is linear in log Gamma_l (= log r_eff,100 at fixed N).
+  lwc_lapse_g_m3_km: [0.02, 0.025, 0.03, 0.05, 0.07, 0.1, 0.14, 0.2, 0.28, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0, 1.2, 1.4,
+                      1.6, 1.8, 2.0, 2.25, 2.5, 2.75, 3.0, 3.5, 4.2, 5.0, 6.0, 7.2, 8.6, 10.3, 12.4, 14.9,
+                      17.8, 21.4, 25.7, 30.8, 37.0]
+  mie_r_eff_um: [0.05, 30, 80]     # Mie table: geomspace(min, max, n) in effective radius; larger r_eff are clipped
+                                   # (only N < 25 cm-3 in deep cloud, where the beam is already extinguished);
+                                   # min 0.05 um covers the first gates of the lowest-LWC clouds (review 2026-12-13)
+  mie_cache: data/eta/mie_table_v2.nc   # relative to data_root; recomputed if its inputs change
+  height_step_m:                   # LUT height step per algorithm; the calibration interpolates linearly
+    explicit: 240                  # (50 gates; explicit is slow; interpolation error checked against fast)
+    fast: 48                       # (10 gates)
+  optical_depth_max: 5             # one-way optical depth of the simulated cloud; 5 vs 8 changes eta*S <= 0.07 %, 8 vs 15 < 0.01 %
+  clear_gates_below_base: 20       # clear-air gates passed to Multiscatter below the base (all: < 0.05 % difference)
+  # Gate refinement for dense clouds (v2.2): the simulation gate is gate_m / m, m = 1, 2, 4, ... the
+  # smallest with at least min_cloud_gates gates up to optical_depth_max (explicit at 4.8 m: N 400 with
+  # r_eff,100 12 um spans 10 gates and is 3.4 % low). Clear-air depth is kept. 0: no refinement.
+  min_cloud_gates:
+    explicit: 40                   # error vs finest gate: 10 gates -3.5 %, 15 -1.9 %, 19-25 -0.4..-0.8 %, 33-43 <= 0.36 %, >= 50 <= 0.11 %
+    fast: 0
+  max_gate_refinement: 8
+  # Small-angle algorithm (review 2026-12-13; METHOD_DIFFERENCES 6). Both tables are built and the
+  # calibration chooses one (config/calibration.yaml fit.adiabatic.algorithm), decision after Stage 4:
+  #   explicit: Eloranta-like, 5 scattering orders (order 5 -> 6 < 0.06 %), + TDTS wide-angle;
+  #             converged at 4.8 m gates (0.1-0.2 %). Hogan (2008) treats Eloranta's model as truth.
+  #   fast:     Hogan (2008) PVC, the default (as envelope v1.0): eta*S 7.7-9.7 % above explicit,
+  #             about 1 % off at 4.8 m gates.
+  algorithms:
+    explicit: ["-quiet", "-algorithms", "explicit", "lidar", "-explicit", "5"]
+    fast: ["-quiet", "-algorithms", "fast", "lidar"]
+  output: data/eta/etaS_lut_v{envelope_version}_{algorithm}.nc   # relative to data_root
+  # Envelope bounds as used by the calibration, one file per site type with the nominal envelope and
+  # the systematic-band variants (PROJECT_PLAN 5.4):
+  #   r_eff_100 (v2.2): min/max over the site type's N range x r_eff,100 in r_eff_100_um (Donovan et
+  #     al. 2015 parametrise the cloud by r_eff 100 m above base), with Gamma_l <= r_eff_100_lapse_cap x
+  #     the profile's adiabatic rate (2-D tables, height x Gamma_ad); no cap: height only.
+  #   lapse_fraction (v2.1): Gamma_l from lapse_fraction x the profile's adiabatic rate; 2-D tables
+  #     (cloud height x adiabatic rate); needs per-profile Gamma_ad from the model files.
+  bounds_mode: r_eff_100
+  r_eff_100_um: [3.0, 12.0]       # Donovan et al. (2015) retrieval search range (your decision 2026-12-13)
+  r_eff_ref_height_m: 100         # reference height above cloud base of r_eff_100_um
+  r_eff_100_lapse_cap: 1.0        # Gamma_l <= cap x the profile's adiabatic rate (your decision 2026-12-13:
+                                  # without it, N 300-400 with r_eff_100 12 um needs 8-10 x adiabatic and the
+                                  # envelope widens to 1.26-1.45). Bounds are then 2-D (height x Gamma_ad) and
+                                  # need per-profile Gamma_ad. null: no limit, 1-D bounds.
+  site_types:                      # N range (cm-3); each config/sites/<site>.yaml names its type
+    clean_arctic: [50, 150]        # Pallas: typically 50-150 (PaCE)
+    boreal_forest: [50, 300]       # Puijo: in-situ mean 217, autumn means 138-240
+    european_continental: [100, 400]   # Cabauw ~400 (Donovan et al. 2015)
+    # Stage 6, PROVISIONAL until confirmed (TODO(ask); METHOD_DIFFERENCES §9)
+    maritime: [50, 200]
+    alpine: [50, 300]
+    antarctic: [50, 150]
+  lapse_fraction: [0.3, 1.0]       # Gamma_l / Gamma_ad (sub-adiabatic to adiabatic)
+  gamma_ad_axis_g_m3_km: [0.15, 3.0, 0.025]  # start, stop, step of the bounds-table axis (sites: 0.16-2.62;
+                                   # smaller values are clipped; 0.2 x 0.15 = 0.03 is the table minimum)
+  systematic:                      # variants, each changing one setting from the nominal
+    n_floor:
+      clean_arctic: [25, 100]
+      boreal_forest: [25, 100]
+      european_continental: [150, 200]
+      maritime: [25, 100]
+      alpine: [25, 100]
+      antarctic: [25, 100]
+    lapse_fraction_min: [0.2, 0.45]    # bounds_mode lapse_fraction
+    r_eff_100_min_um: [2.5, 3.5]       # bounds_mode r_eff_100
+    r_eff_100_max_um: [10.0, 14.0]
+    # sensitivity cases added as variants (your decision 2026-12-13): nominal bounds x the case's
+    # bounds ratio from the sensitivity file of the same algorithm, interpolated linearly in height
+    # (constant outside its heights); bounds_mode r_eff_100 with the cap only
+    sensitivity_cases: [fov_minus_10pct, fov_plus_10pct, mu_4, mu_16]
+  bounds_output: data/eta/etaS_bounds_v{envelope_version}_{algorithm}_{site_type}.nc   # relative to data_root
+  # Sensitivity runs (PROJECT_PLAN 4.1): the look-up table is recomputed at a few heights with
+  # one setting changed, for the nodes the nominal envelope of any site type reaches; the
+  # change of the nominal bounds (case / nominal) is applied to the full bounds tables and c
+  # is refitted (validation/sensitivity.py). Not part of the envelope.
+  sensitivity:
+    algorithm: explicit
+    heights_m: [500, 1000, 2000, 3000, 4000, 5000, 7000]   # nearest heights of the LUT grid
+    output: data/eta/etaS_sensitivity_v{envelope_version}_{algorithm}.nc   # relative to data_root
+    cases:                         # each changes one nominal setting
+      mu_4: {mu: 4}                # size-distribution width (Donovan: k = 0.75 +- 0.15, about mu 4-30)
+      mu_16: {mu: 16}
+      r_eff_min_2um: {r_eff_min_um: 2.0}   # r_eff in the simulated cloud >= 2 um (N constant), against
+                                           # the unrealistically small droplets at the base
+      fov_minus_10pct: {fov_scale: 0.9}    # receiver field of view
+      fov_plus_10pct: {fov_scale: 1.1}
+      divergence_minus_10pct: {divergence_scale: 0.9}   # transmitter divergence (added to the plan)
+      divergence_plus_10pct: {divergence_scale: 1.1}

@@ -1,0 +1,45 @@
+site: vehmasmaki
+latitude: 62.738                  # Cloudnet API /api/sites (deg N)
+longitude: 27.543                 # deg E
+altitude_m: 190
+paper_selection:
+  cross_correlation_min: 7.0e-7    # repo value for Vehmasmaki
+  cross_correlation_overrides:     # fogged-window months
+    "2023-07": 3.0e-7
+    "2023-08": 3.0e-7
+    "2023-09": 3.0e-7
+    "2024-11": 3.0e-7
+    "2024-12": 3.0e-7
+site_type: boreal_forest   # envelope v2.x N range (config/multiscatter.yaml adiabatic.site_types)
+# Manual instrument events (decided 2026-12-13): no calibration window may cross one.
+instrument_events:
+  - time: 2022-12-12T00:00:00      # date from you (2026-12-14); time of day unknown
+    kind: transmitter_replacement
+    note: transmitter replaced 2022-12-12 (Le et al. 2026); inside the data gap 2022-09-01 to 2022-12-31, so no file attribute shows it
+  - time: 2024-11-07T15:00:00      # last strong cloud signal 2024-11-07 11-15 UTC (peak beta 1.7-3.5e-4)
+    uncertain_until: 2024-11-08T18:00:00   # first clouds after: peak beta 2-6e-5; about 10x weaker since
+    kind: signal_drop
+    note: sudden loss of signal, not visible in any file attribute (c reaches the grid top, 10)
+  # Signal losses longer than a day (about 10x weaker, no file attribute shows them), confirmed
+  # 2026-12-16. time = last profiles of the old state, uncertain_until = first of the new one.
+  # Shorter ones are not events: hours on 2025-03-28, 2025-10-22 and 2026-10-15.
+  - time: 2025-01-10T21:00:00
+    uncertain_until: 2025-01-14T21:00:00   # no selected cloud profiles in between
+    kind: signal_recovery
+    note: end of the loss that began 2024-11-07 (daily c about 9.5 -> 1.1)
+  - time: 2025-10-27T21:00:00
+    uncertain_until: 2025-10-28T04:00:00
+    kind: signal_drop
+    note: daily c about 1.2 -> 10
+  - time: 2026-01-07T05:00:00
+    uncertain_until: 2026-01-09T23:00:00
+    kind: signal_recovery
+    note: daily c about 12 -> 1.2
+  - time: 2026-08-14T22:00:00
+    uncertain_until: 2026-08-15T12:00:00
+    kind: signal_drop
+    note: daily c about 1.0 -> 8-11
+  - time: 2026-08-18T18:00:00
+    uncertain_until: 2026-08-19T02:00:00
+    kind: signal_recovery
+    note: daily c about 8.5 -> 1.0

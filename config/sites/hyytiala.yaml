@@ -1,0 +1,30 @@
+site: hyytiala
+latitude: 61.844                  # Cloudnet API /api/sites (deg N)
+longitude: 24.287                 # deg E
+altitude_m: 150
+paper_selection:
+  # repo: discard 15 Feb - 14 Mar 2024 (transmitter replacement); paper method only
+  exclude_periods:
+    - [2024-02-15T00:00:00, 2024-03-14T00:00:00]
+site_type: boreal_forest          # envelope v2.x N range (config/multiscatter.yaml adiabatic.site_types)
+# Manual instrument events (decided 2026-12-13): no calibration window may cross one.
+# Firmware and serial-number changes are detected from the files and need no entry here.
+instrument_events:
+  - time: 2023-06-07T05:48:00      # confirmed 2026-12-16; inside the data gap, laser power 86 % before, 65 % after
+    uncertain_until: 2023-06-14T11:44:00
+    kind: laser_power_drop
+    note: laser_power_percent 86 -> 65 %, daily c about 1.24 -> 1.5
+  - time: 2024-01-15T10:25:30      # confirmed 2026-12-16; falls from 67 % (10:25) to 32 % (10:31)
+    uncertain_until: 2024-01-15T10:31:00
+    kind: laser_power_drop
+    note: laser_power_percent 67 -> 32 %, daily c about 1.45 -> 1.1
+  - time: 2024-02-15T14:08:00      # last file before: HYYlive_20240215_140821.nc; data gap to 15:31
+    kind: transmitter_replacement
+    note: laser_power_percent 32 -> 95-100 % (first file after HYYlive_20240215_154535.nc)
+  - time: 2024-03-13T10:32:00      # between HYYlive_20240313_103101.nc and _103205.nc
+    kind: recalibration
+    note: cloud_calibration_factor_user 0.3719 -> 0.4448 (end of the paper's excluded period)
+  - time: 2025-02-15T03:29:30      # confirmed 2026-12-16; last file before: 03:29:06 (31.5 %), full change by 03:31:06 (16.0 %)
+    uncertain_until: 2025-02-15T03:31:00
+    kind: laser_power_drop
+    note: laser_power_percent 31 -> 16 %, c about 1.2 -> 0.77; restored 2025-06-10 (Vaisala factor change, detected from the files)

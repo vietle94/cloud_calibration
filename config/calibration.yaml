@@ -1,0 +1,143 @@
+# Calibration settings. The paper (Le et al. 2026) / repo method needs: --selection paper
+# --etaS full_range --envelope old --full-attenuation off.
+
+cloudnet:
+  raw_files_api: https://cloudnet.fmi.fi/api/raw-files
+  instrument: cl61d
+  # Raw file choice (Stage 6; file names differ between sites, METHOD_DIFFERENCES §9). Sub-daily files
+  # (name with date and time) are always used. A merged daily file (any other name) is added only
+  # when the sub-daily files are missing or incomplete: together smaller than
+  # daily_file_if_below x the daily file. Profiles in both are then dropped as duplicates.
+  sub_daily_pattern: '\d{8}_\d{6}'
+  daily_file_exclude: [clu-generated-daily, daily_corrected]   # never used (reprocessed copies)
+  daily_file_if_below: 0.9
+  min_file_size_bytes: 100000      # as in the repo: smaller files are skipped
+  download_retries: 8              # waits 1, 2, 4, ... s (capped) between tries; HTTP 4xx (except 429) is not retried
+  retry_wait_max_s: 60
+  download_timeout_s: 120
+  # A day is written only if every file was downloaded. Files that download but cannot be
+  # read (corrupt on the server) are skipped and listed in the daily file's failed_files.
+  workers: 24                     # processes downloading and parsing raw files (shared by all days in flight)
+  days_in_parallel: 2              # days in flight: one day is merged and written while the next downloads
+
+daily_files:
+  range_min_m: 100.0               # gates kept in the daily files (100.8-4996.8 m, 1021 gates)
+  range_max_m: 5000.0
+  significant_digits: 3            # netCDF quantize (BitGroom) for beta_att and linear_depol_ratio
+  compression_level: 4             # zlib
+  # Housekeeping of the raw files' `monitoring` group, kept as one mean per raw file (variable
+  # file_<name>; NaN where a firmware does not store it). Daily files made before 2026-12-15
+  # (the four paper sites, 2022-2024) do not have them.
+  housekeeping: [window_condition, background_radiance, internal_temperature, internal_humidity,
+                 internal_pressure, laser_temperature, transmitter_enclosure_temperature,
+                 window_blower, window_blower_heater, internal_heater]
+
+profiles:                          # step 1, per-profile quantities (repo: cloud_calibration)
+  gate_m: 4.8
+  reference_threshold: 1.0e-5      # cal_ref > threshold defines the in-cloud window
+  reference_range_offset_m: 76.8   # cloud height = range of xcorr peak + offset
+  depol_tail:                       # tail of the cloud run above the beta peak (scale-free)
+    upper_fraction: 0.1            # gates where beta < 10 % of the peak (and > cloud_integration.peak_fraction)
+    min_gates: 2                   # fewer tail gates -> depol_tail = NaN (fails the full-attenuation test)
+  second_layer:                    # second_layer_ratio: strongest other layer / main beta peak (scale-free)
+    smooth_gates: 11               # running mean (53 m) before peaks are compared
+    noise_sigma: 5                 # a layer must exceed 5 x the profile's own noise (robust std above the cloud, ~ r^2)
+    noise_gap_m: 200               # noise is taken from this far above the beta peak upwards
+    min_noise_gates: 20            # fewer gates there: NaN (fails the single-layer test)
+  max_time_offset_h: 24            # drop profiles stamped more than this outside the daily file's day (clock not set, e.g. 1970); METHOD_DIFFERENCES §4
+  # etaS from the cloud signal only (docs/METHOD_DIFFERENCES.md §3). The paper sums 100-5000 m,
+  # which adds aerosol, molecular signal and background residuals that the eta*S theory does not have.
+  cloud_integration:
+    peak_search_below_m: 48        # beta peak searched from (xcorr peak range - 48 m) ...
+    peak_search_above_m: 192       # ... to (+ 192 m); the beta peak lies about 70 m above the xcorr peak
+    peak_fraction: 0.01            # sum the unbroken run of gates around the peak with beta > 1 % of the peak
+    max_below_m: 240               # size limits of the run (Hyytiala 2024-06: 1 % is reached by -158 m and
+    max_above_m: 336               # +163 m in 99 % of profiles); a run that hits a limit or the data edge is flagged
+
+selection:
+  method: scale_free               # scale_free (default, your decision 2026-12-15; docs/PROJECT_PLAN.md 5.2) |
+                                   # paper (Le et al. 2026; --selection paper)
+  # Scale-free selection: every test is unchanged if beta_att is multiplied by a constant,
+  # so the selection does not depend on c. Thresholds tuned once on the four sites
+  # (docs/METHOD_DIFFERENCES.md §7); the full-attenuation test below is part of it.
+  scale_free:
+    # Tuned 2026-12-14 on all months of the four sites (validation/scale_free.py; grid and
+    # results in docs/METHOD_DIFFERENCES.md §7): c hardly depends on these values; this
+    # combination keeps every month. Confirmed 2026-12-15 (your decision), with the
+    # single-layer limit at 2 %: keeps 83.7 % of profiles, mean F_max 0.674.
+    height_min_m: 500
+    height_max_m: 5000
+    cloud_beta_percent_min: 0.9
+    xcorr_norm_min: 0.90           # normalised cross-correlation with cal_ref (-1 to 1)
+    peak_offset_max_m: 48          # |xcorr_norm_range - beta_peak_range|: the shape test must be on
+                                   # the same cloud as etaS (xcorr_norm is the maximum over the profile)
+    depol_base_min: -0.02          # beta-weighted depolarisation, cloud peak and below; the lower
+    depol_base_max: 0.04           # limit removes <= 1 % (noise); liquid median ~0.02-0.03
+    second_layer_ratio_max: 0.02   # only one cloud layer (your decision, 2026-12-15): no other layer or second
+                                   # peak stronger than 2 % of the main peak
+    min_profiles: 500              # per monthly window, counted after the whole selection
+  paper:
+    height_min_m: 500              # strict inequalities, as in the repo
+    height_max_m: 5000
+    cloud_beta_percent_min: 0.9
+    cross_correlation_min: 5.0e-7  # site/month overrides in config/sites/<site>.yaml
+    min_profiles_per_month: 500    # a month needs more than this (after height and cloud_beta_percent filters)
+  # Full-attenuation test, applied after the paper selection (docs/METHOD_DIFFERENCES.md §5).
+  # Scale-free: depol_tail (profiles.depol_tail) must reach a minimum that rises linearly with
+  # cloud height h, as multiple-scattering depolarisation does:
+  #   depol_tail >= depol_tail_min + depol_tail_slope_per_km * (h - depol_tail_reference_height_m) / 1000
+  # Chosen from Hyytiala and Vehmasmaki summer and Hyytiala winter months (Stage 4): above this
+  # line the mean signal above the cloud is ~0 and etaS / (c * envelope) no longer rises with height.
+  full_attenuation:
+    enabled: true                  # off for the paper reproduction (--full-attenuation off)
+    depol_tail_min: 0.03
+    depol_tail_reference_height_m: 750
+    depol_tail_slope_per_km: 0.06
+
+fit:
+  etaS: cloud                      # cloud = etaS_cloud (default); full_range = paper's 100-5000 m sum
+  c_min: 0.5
+  c_max: 10.0
+  c_step: 0.01
+  # Scale-free runs: if the fraction inside is higher somewhere outside c_min-c_max (checked
+  # over this wider range), the best c is not in the search range: flag c_outside_range, no c
+  # (your decision, 2026-12-15). Not used by the paper selection, which keeps such values.
+  range_check:
+    c_min: 0.2
+    c_max: 20.0
+  envelope: adiabatic              # adiabatic = v2.x (chosen 2026-12-13: v2.2, explicit, Gamma_l <= Gamma_ad);
+                                   # new = DATA_ROOT/data/eta/etaS_envelope_v<version>.nc (v1.0); old = reference table
+  envelope_version: "1.0"
+  # envelope: adiabatic = envelope v2.x (docs/PROJECT_PLAN.md 4.1): per-site-type bounds tables
+  # (cloud height x adiabatic LWC lapse rate) from config/multiscatter.yaml; each profile's
+  # bounds come from its own gamma_ad (month files), or the site climatology where missing.
+  adiabatic:
+    algorithm: explicit            # Multiscatter small-angle algorithm of the tables: explicit | fast
+                                   # (both built; explicit chosen 2026-12-13, fast kept as a comparison run)
+    variant: nominal               # bounds-table variant; the others give the systematic band
+    climatology:
+      file: data/model/{site}_gamma_ad_climatology_v{version}.nc   # relative to data_root
+      version: "1"
+      height_bins_m: [500, 5000, 250]   # start, stop, step
+      cloud_beta_percent_min: 0.9
+      min_profiles: 200            # per calendar month and height bin; fewer: filled
+  daily_min_profiles: 100          # days with fewer selected profiles are left out of the daily-fit spread
+
+rolling:                           # adaptive rolling window (docs/PROJECT_PLAN.md 5.3), scale-free selection
+  window_days: 7                   # initial width, centred on the target day
+  window_step_days: 4              # widen by 2 days each side ...
+  max_window_days: 31              # ... up to this width
+  min_valid_profiles: 500          # fewer at the widest window: insufficient, no c
+  step_days: 1                     # one window per target day
+  min_profiles_on_day: 1           # fewer selected profiles on the target day itself: no_cloud_on_day,
+                                   # no c (your decision, 2026-12-15)
+  # Windows never contain profiles from both sides of an instrument event (firmware, serial
+  # or Vaisala-factor change in the files; manual events in config/sites/<site>.yaml), nor
+  # profiles inside a manual event's uncertain interval. A clipped window widens on the
+  # other side only.
+
+instrument_events:                 # candidate detection (data/events.py); you confirm the dates
+  laser_jump_pp: 10                # rise of the median laser power by >= 10 percentage points ...
+  laser_window_days: 7             # ... between the 7 days before and the 7 days after
+  laser_drop_rel: 0.2              # fall of that median by >= 20 % of its value (added 2026-12-16)
+  gap_min_days: 3                  # >= 3 days without data

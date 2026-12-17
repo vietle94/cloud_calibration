@@ -14,7 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -216,3 +216,24 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- cloud_calibration project ----
+# Data, results and generated outputs (never commit)
+# (anchored with /: a bare data/ would also hide the package src/cl61_calibration/data/)
+/data/
+/results/
+/tests/data/
+*.nc
+*.csv
+*.png
+*.pdf
+*_profiles/
+
+# Multiscatter build outputs (source is kept)
+multiscatter-1.2.11/src/*.o
+multiscatter-1.2.11/lib/*.a
+multiscatter-1.2.11/bin/
+
+# Small reference data shipped with the package (not results)
+!src/cl61_calibration/**/*.csv
+!src/cl61_calibration/**/*.npy

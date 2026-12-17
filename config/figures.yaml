@@ -1,0 +1,34 @@
+# Figures and summary table of all sites (visualization/sites.py, Stage 6 step 5)
+output_dir: results/figures        # relative to data_root
+dpi: 300
+formats: [png, pdf]
+log_axis_above: 2.5                # c axis is logarithmic when max / min of c is larger than this
+overview_c_range: [0.5, 12.0]      # c axis of the overview of all sites (logarithmic)
+
+# Slides showing how c is found for one month (visualization/example_month.py)
+example_month:
+  output: results/figures/example_{site}_{month}.pdf   # relative to data_root
+  day: 16                          # day of the month shown as a time-height plot; its most typical profile is the example
+  c_low: 1.00                      # values of c compared with the fitted one
+  c_high: 1.50
+  n_intervals: 70                  # profiles drawn in the interval plot (random sample)
+  seed: 1
+  etaS_range: [8, 40]              # sr, axis of the scatter plots
+  c_range: [0.8, 1.8]              # axis of the fraction-inside curve
+
+# Slides that explain how the etaS envelope is made (visualization/envelope_slides.py)
+envelope_slides:
+  output: results/figures/envelope_explained.pdf   # relative to data_root
+  site_type: boreal_forest         # N range used in the example
+  height_m: 1704                   # cloud base of the example (a height of the look-up table)
+  temperature_c: 2.6               # at the cloud base: medians of the selected Hyytiala profiles of June 2024
+  pressure_hpa: 808                # within 150 m of height_m
+  example_n_cm3: 100               # cloud of the slide on the cloud model
+  example_lapse_g_m3_km: 1.0
+  compare_n_cm3: [50, 100, 300]    # clouds of the slide on the droplet number
+  compare_mu: [4, 8, 16]
+  compare_r_eff_um: 8
+  pressures_hpa: [950, 850, 700]   # lines of the adiabatic-rate plot
+  gamma_ad_g_m3_km: [0.5, 1.0, 2.0]  # envelopes compared (with the example's own rate)
+  site: hyytiala                   # measured months of the adiabatic-rate plot
+  months: ["2024-01", "2024-06"]

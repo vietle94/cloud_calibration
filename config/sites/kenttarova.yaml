@@ -1,0 +1,7 @@
+site: kenttarova
+latitude: 67.987                  # Cloudnet API /api/sites (deg N)
+longitude: 24.243                 # deg E
+altitude_m: 345
+paper_selection: {}
+site_type: clean_arctic    # envelope v2.x N range (config/multiscatter.yaml adiabatic.site_types)
+instrument_events: []

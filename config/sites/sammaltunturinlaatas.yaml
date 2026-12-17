@@ -1,0 +1,9 @@
+site: sammaltunturinlaatas
+latitude: 67.973063   # Cloudnet API /api/sites (deg N)
+longitude: 24.099149   # deg E
+altitude_m: 460
+paper_selection: {}
+site_type: clean_arctic   # PROVISIONAL, accepted for now (your decision 2026-12-15): N range in config/multiscatter.yaml adiabatic.site_types
+model: arome-arctic              # Cloudnet has no ECMWF files for this site (config/model.yaml)
+# CL61 of Hyytiala (T2011180), here 2026-09-23 to 2026-10-21
+instrument_events: []

@@ -1,0 +1,37 @@
+# Rayleigh calibration factors c, from scripts/04_absolute_calibration/rayleigh_calibration.py
+# Excluded: hyytiala,2023-07-11,1.73
+site,datetime,c
+vehmasmaki,2024-09-04,1.05
+vehmasmaki,2024-07-21,0.88
+vehmasmaki,2024-06-22,1.01
+vehmasmaki,2024-05-08,0.9
+vehmasmaki,2024-03-18,1.06
+vehmasmaki,2023-10-20,0.97
+vehmasmaki,2023-08-07,1.88
+vehmasmaki,2023-06-15,2.29
+vehmasmaki,2023-04-15,0.89
+vehmasmaki,2023-02-10,0.89
+vehmasmaki,2022-08-14,1.22
+vehmasmaki,2022-06-24,1.12
+lindenberg,2024-03-16,1.35
+lindenberg,2024-01-09,1.39
+lindenberg,2023-10-17,1.30
+lindenberg,2023-09-10,1.16
+kenttarova,2024-11-27,0.91
+kenttarova,2024-09-15,1.21
+kenttarova,2024-07-13,1
+kenttarova,2024-05-08,0.85
+kenttarova,2024-03-25,0.91
+kenttarova,2024-01-24,0.90
+kenttarova,2023-11-10,1.02
+kenttarova,2023-07-02,0.87
+hyytiala,2024-12-30,1.25
+hyytiala,2024-10-28,1.26
+hyytiala,2024-08-07,1.22
+hyytiala,2024-04-30,1.23
+hyytiala,2024-02-08,1.25
+hyytiala,2024-01-01,1.31
+hyytiala,2023-09-17,1.57
+hyytiala,2023-05-13,1.11
+hyytiala,2023-03-31,1.21
+hyytiala,2023-01-01,1.30

@@ -1,0 +1,7 @@
+site: troll
+latitude: -72.01   # Cloudnet API /api/sites (deg N)
+longitude: 2.545   # deg E
+altitude_m: 1320
+paper_selection: {}
+site_type: antarctic   # PROVISIONAL, accepted for now (your decision 2026-12-15): N range in config/multiscatter.yaml adiabatic.site_types
+instrument_events: []

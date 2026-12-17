@@ -1,0 +1,7 @@
+site: mindelo
+latitude: 16.8778   # Cloudnet API /api/sites (deg N)
+longitude: -24.995   # deg E
+altitude_m: 13
+paper_selection: {}
+site_type: maritime   # PROVISIONAL, accepted for now (your decision 2026-12-15): N range in config/multiscatter.yaml adiabatic.site_types
+instrument_events: []

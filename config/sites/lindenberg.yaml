@@ -1,0 +1,7 @@
+site: lindenberg
+latitude: 52.208                  # Cloudnet API /api/sites (deg N)
+longitude: 14.118                 # deg E
+altitude_m: 104
+paper_selection: {}
+site_type: european_continental # envelope v2.x N range (config/multiscatter.yaml adiabatic.site_types)
+instrument_events: []

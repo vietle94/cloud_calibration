@@ -1,0 +1,10 @@
+# Where all data and results are written (external USB SSD, exFAT).
+# Override with the environment variable CL61_DATA_ROOT.
+data_root: /run/media/le/CL61/cloud_calibration
+
+# Mount point of the external drive. If data_root is inside it, the drive must be
+# mounted (an empty leftover folder is not enough), so nothing is written to the PC's own disk.
+drive_mount: /run/media/le/CL61
+
+# Read-only original data from the CL61 repo (per-profile CSVs, <site>/Cloud/*.csv)
+original_root: /run/media/le/CL61

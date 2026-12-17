@@ -1,0 +1,7 @@
+site: sonnblick
+latitude: 47.054   # Cloudnet API /api/sites (deg N)
+longitude: 12.9577   # deg E
+altitude_m: 3106
+paper_selection: {}
+site_type: alpine   # PROVISIONAL, accepted for now (your decision 2026-12-15): N range in config/multiscatter.yaml adiabatic.site_types
+instrument_events: []

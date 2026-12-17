@@ -1,0 +1,56 @@
+# Stage 4 validation settings (docs/PROJECT_PLAN.md §6).
+
+periods:                          # the paper's periods = the original CSVs on the drive
+  hyytiala: ["2022-01", "2024-12"]
+  vehmasmaki: ["2022-01", "2024-12"]
+  kenttarova: ["2022-01", "2024-12"]
+  lindenberg: ["2023-07", "2024-12"]
+
+runs:                             # name: fit settings (override config/calibration.yaml fit.*;
+                                  # algorithm overrides fit.adiabatic.algorithm; selection:
+                                  # paper (default for these runs) | scale_free overrides selection.method)
+  paper: {etaS: full_range, envelope: old, full_attenuation: false}  # implementation check: must equal the reference
+  result_v1: {etaS: cloud, envelope: new, full_attenuation: true}    # envelope v1.0 (comparison)
+  result_explicit: {etaS: cloud, envelope: adiabatic, algorithm: explicit, full_attenuation: true}  # envelope v2.x (v2.2)
+  result_fast: {etaS: cloud, envelope: adiabatic, algorithm: fast, full_attenuation: true}          # envelope v2.x (v2.2)
+primary_result: result_explicit   # the run the water vapour analysis uses (algorithm decided after Stage 4)
+
+pass_marks:
+  paper_identical_tol: 0.005      # |c - c_ref| below this counts as identical (c is on a 0.01 grid)
+  result_rel_tol: 0.05            # result runs, reported only: |c / c_ref - 1| <= 5 % ...
+  result_min_fraction: 0.90       # ... for at least 90 % of months
+  height_band_rel_tol: 0.05       # criterion: median over months of c_band / c within +-5 % in each band
+  height_bands_m: [500, 1000, 1500, 2500, 4000]   # bands for the criterion
+  height_bands_report_m: [4000, 5000]             # reported only (about 0.2 % of profiles)
+
+daily_counts:
+  rel_tol: 0.01                   # a day "differs" if its profile count differs by more than 1 %
+
+diagnostics:
+  sun_elevation_day_min_deg: 10   # "day": sun at least 10 deg above the horizon
+  sun_elevation_night_max_deg: -6 # "night": sun at least 6 deg below (civil twilight excluded)
+  min_profiles_subset: 500        # a day/night, height-band or temperature subset needs more profiles than this
+  temperature_bins_c: [-20, -10, -5, 0, 5, 40]    # cloud-base temperature bins (report only)
+  ratio_quantiles: [0.05, 0.25, 0.5, 0.75, 0.95]  # spread of etaS / (c * envelope mid)
+  mode_log_bins: 200              # mode estimator: Gaussian KDE of log(etaS / mid) on this many points
+
+# Stage 5: tuning of the scale-free selection (validation/scale_free.py; PROJECT_PLAN 5.2).
+# Every combination of the grid is fitted on every month of the periods above, with the
+# envelope of fit.* (calibration.yaml); full attenuation, height and cloud_beta_percent
+# tests as configured. Months crossing an instrument event are left out
+# of the metrics.
+scale_free_tuning:
+  grid:
+    xcorr_norm_min: [0.0, 0.8, 0.9, 0.95, 0.97, 0.98]   # 0 = test off
+    depol_base_max: [0.03, 0.04, 0.05, 0.08, 1.0e+9]    # 1e9 = test off (upper limit)
+    peak_offset_max_m: [48, 1.0e+9]                     # 1e9 = test off
+    second_layer_ratio_max: [0.02, 0.05, 0.1, 1.0e+9]   # 1e9 = test off; must contain the value used
+  scale_check:
+    factors: [0.5, 2.0]          # beta_att multiplied by these; the selection must not change
+    days: 4                      # days per site: the cloudiest day of months spread over the period
+
+window:                            # validation/window.py: does c follow the window condition? (Stage 6)
+  daily_min_profiles: 20           # selected profiles a day needs
+  max_gap_days: 7                  # day-to-day changes: only between cloudy days at most this far apart
+  jump_points: 10                  # a window-condition change of at least this many points is a jump
+  trend_window_days: 60            # centred running median removed before the detrended correlation

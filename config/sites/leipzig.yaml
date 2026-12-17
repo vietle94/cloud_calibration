@@ -1,0 +1,8 @@
+site: leipzig
+latitude: 51.353   # Cloudnet API /api/sites (deg N)
+longitude: 12.435   # deg E
+altitude_m: 126
+paper_selection: {}
+site_type: european_continental   # PROVISIONAL, accepted for now (your decision 2026-12-15): N range in config/multiscatter.yaml adiabatic.site_types
+# Same CL61 (W3518737) as Invercargill from 2025-08
+instrument_events: []

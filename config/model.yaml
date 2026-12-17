@@ -1,0 +1,9 @@
+# Cloudnet model files (temperature, pressure, humidity), one per site and day.
+# Used by the water vapour transmission (docs/WATER_VAPOUR.md) and by envelope v2.x
+# (adiabatic LWC lapse rate at each profile's cloud base, docs/PROJECT_PLAN.md 4.1).
+
+model:
+  name: ecmwf                      # Cloudnet model product used for q, p, T
+  dir: data/model/{site}           # relative to data_root; files <YYYYMMDD>_<name>.nc
+  api: https://cloudnet.fmi.fi/api/model-files
+  download_threads: 8
